@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberFocus | 賽博專注</title>
+    <style>
+        :root {
+            --neon-pink: #ff007f;
+            --neon-blue: #00f3ff;
+            --bg-color: #050505;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: #fff;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        #timer {
+            font-size: 8rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px var(--neon-blue);
+            margin: 10px 0;
+        }
+        .controls { display: flex; gap: 15px; margin-top: 20px; }
+        button {
+            background: transparent;
+            border: 2px solid var(--neon-pink);
+            color: var(--neon-pink);
+            padding: 12px 24px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+        button:hover { background: var(--neon-pink); color: white; }
+        .lang-btn {
+            position: absolute; top: 20px; right: 20px;
+            border-color: var(--neon-blue); color: var(--neon-blue); box-shadow: 0 0 5px var(--neon-blue);
+        }
+        #status { margin-top: 30px; color: #555; font-size: 0.8rem; letter-spacing: 2px; }
+    </style>
+</head>
+<body>
+
+    <button class="lang-btn" onclick="toggleLang()">EN / 中文</button>
+
+    <h1 id="title">賽博專注時鐘</h1>
+    <div id="timer">25:00</div>
+    
+    <div class="controls">
+        <button id="btn-start" onclick="startTimer()">啟動序列</button>
+        <button id="btn-reset" onclick="resetTimer()">重置</button>
+        <button id="btn-log" onclick="saveToCloud()">上傳記錄</button>
+    </div>
+
+    <div id="status">SYSTEM READY</div>
+
+    <script>
+        // --- 核心變數 ---
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby826AboMdn8Un1JOl2Dahkbh3GPuDiy2Rlct-4sHeLnuAR9GM4z_6ytlDey4C_dwLQ/exec"; 
+        let timeLeft = 25 * 60;
+        let timerId = null;
+        let isChinese = true;
+
+        // --- 語言包 ---
+        const i18n = {
+            zh: { title: "賽博專注時鐘", start: "啟動序列", reset: "重置", log: "上傳記錄", sync: "數據同步中...", success: "傳輸成功" },
+            en: { title: "CYBER FOCUS", start: "START SEQ", reset: "RESET", log: "LOG DATA", sync: "SYNCING...", success: "SYNC COMPLETE" }
+        };
+
+        function toggleLang() {
+            isChinese = !isChinese;
+            const lang = isChinese ? 'zh' : 'en';
+            document.getElementById('title').innerText = i18n[lang].title;
+            document.getElementById('btn-start').innerText = i18n[lang].start;
+            document.getElementById('btn-reset').innerText = i18n[lang].reset;
+            document.getElementById('btn-log').innerText = i18n[lang].log;
+        }
+
+        // --- 計時邏輯 ---
+        function updateDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (timerId) return;
+            timerId = setInterval(() => {
+                if (timeLeft > 0) { timeLeft--; updateDisplay(); }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerId);
+            timerId = null;
+            timeLeft = 25 * 60;
+            updateDisplay();
+        }
+
+        // --- 資料庫傳輸 ---
+        async function saveToCloud() {
+            const statusEl = document.getElementById('status');
+            const langKey = isChinese ? 'zh' : 'en';
+            statusEl.innerText = i18n[langKey].sync;
+
+            const payload = {
+                duration: "25min",
+                mood: "Focused",
+                lang: langKey
+            };
+
+            try {
+                // 使用 fetch 發送到 Google Sheets
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify(payload)
+                });
+                statusEl.innerText = i18n[langKey].success;
+            } catch (e) {
+                statusEl.innerText = "ERROR: OFFLINE";
+            }
+        }
+    </script>
+</body>
+</html>
